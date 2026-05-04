@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECI Live Round Tracker – Tamil Nadu 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:     #080b14;
+  --card:   #0f1422;
+  --card2:  #141929;
+  --border: #1b2138;
+  --accent: #4f8ef7;
+  --green:  #22d3a0;
+  --orange: #f97316;
+  --red:    #f43f5e;
+  --yellow: #fbbf24;
+  --purple: #a78bfa;
+  --text:   #e2e8f0;
+  --muted:  #64748b;
+  --r:      14px;
+}
+
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ── HEADER ── */
+header {
+  background: linear-gradient(135deg,#0c1020 0%,#14193a 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 18px 28px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+}
+.logo { display:flex; align-items:center; gap: 12px; }
+.logo-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: linear-gradient(135deg,#4f8ef7,#a78bfa);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.logo h1 { font-size: 1.25rem; font-weight: 800;
+  background: linear-gradient(90deg,#4f8ef7,#a78bfa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.logo p { font-size: 0.72rem; color: var(--muted); margin-top: 1px; }
+
+.hdr-right { display:flex; align-items:center; gap: 10px; flex-wrap: wrap; }
+.live-pill { display:flex; align-items:center; gap:7px; background:#0a0d18; border:1px solid var(--border); border-radius:999px; padding:5px 12px; font-size:0.73rem; color:var(--muted); }
+.dot { width:8px;height:8px;border-radius:50%;background:var(--muted);transition:background .3s; }
+.dot.live { background:var(--green); animation:pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+.refresh-btn {
+  background:linear-gradient(135deg,#4f8ef7,#818cf8); border:none; color:#fff;
+  border-radius:8px; padding:7px 16px; font-size:0.78rem; font-weight:600;
+  cursor:pointer; font-family:inherit; transition:opacity .2s;
+}
+.refresh-btn:hover{opacity:.82} .refresh-btn:disabled{opacity:.45;cursor:not-allowed}
+#last-updated { font-size:0.7rem; color:var(--muted); }
+
+/* ── ERROR BANNER ── */
+#error-banner {
+  display:none; margin:14px 28px 0;
+  background:#1c0a0a; border:1px solid #f43f5e44; color:#f87171;
+  border-radius:10px; padding:12px 16px; font-size:0.8rem;
+}
+
+/* ── STAT GRID ── */
+.stats-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:14px; padding:22px 28px 0;
+}
+.stat-card {
+  background:var(--card); border:1px solid var(--border); border-radius:var(--r);
+  padding:18px 20px; position:relative; overflow:hidden; transition:transform .2s;
+}
+.stat-card:hover { transform:translateY(-2px); }
+.stat-card::before { content:''; position:absolute; top:0;left:0;right:0; height:3px; }
+.c-blue::before   { background:linear-gradient(90deg,#4f8ef7,#818cf8); }
+.c-green::before  { background:linear-gradient(90deg,#22d3a0,#34d399); }
+.c-orange::before { background:linear-gradient(90deg,#f97316,#fb923c); }
+.c-red::before    { background:linear-gradient(90deg,#f43f5e,#fb7185); }
+.c-purple::before { background:linear-gradient(90deg,#a78bfa,#c084fc); }
+.stat-label { font-size:0.67rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+.stat-value { font-size:1.9rem; font-weight:800; margin:5px 0 2px; }
+.stat-sub   { font-size:0.7rem; color:var(--muted); }
+.c-blue   .stat-value { color:#4f8ef7; }
+.c-green  .stat-value { color:var(--green); }
+.c-orange .stat-value { color:var(--orange); }
+.c-red    .stat-value { color:var(--red); }
+.c-purple .stat-value { color:var(--purple); }
+
+/* ── BIG PROGRESS ── */
+.progress-section { padding:20px 28px 0; }
+.progress-card {
+  background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:18px 22px;
+}
+.prog-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.prog-header span { font-size:0.8rem; color:var(--muted); }
+.prog-header strong { font-size:1.1rem; font-weight:700; color:var(--green); }
+.bar-track { background:#1b2138; border-radius:999px; height:16px; overflow:hidden; }
+.bar-fill {
+  height:100%; border-radius:999px;
+  background:linear-gradient(90deg,#22d3a0,#4f8ef7);
+  transition:width 1s cubic-bezier(.4,0,.2,1);
+}
+.prog-labels { display:flex; justify-content:space-between; margin-top:7px; }
+.prog-labels span { font-size:0.68rem; color:var(--muted); }
+
+/* ── MINI CHARTS ROW ── */
+.mini-row {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:14px; padding:16px 28px 0;
+}
+.mini-card {
+  background:var(--card); border:1px solid var(--border); border-radius:var(--r);
+  padding:14px 16px; display:flex; align-items:center; gap:14px;
+}
+.mini-icon {
+  width:38px; height:38px; border-radius:10px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+}
+.mi-green  { background:#052e1c; }
+.mi-yellow { background:#1c1307; }
+.mi-red    { background:#1c0a0a; }
+.mini-info { flex: 1; }
+.mini-label { font-size:0.67rem; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; }
+.mini-val   { font-size:1.35rem; font-weight:700; margin:2px 0 1px; }
+.mini-bar-wrap { background:#1b2138; border-radius:999px; height:5px; margin-top:5px; overflow:hidden; }
+.mini-bar { height:100%; border-radius:999px; transition:width .8s; }
+.mg { color:var(--green); } .mg-bar { background:var(--green); }
+.my { color:var(--yellow); } .my-bar { background:var(--yellow); }
+.mr { color:var(--red);    } .mr-bar { background:var(--red); }
+
+/* ── PARTY GRID ── */
+.party-section { padding:20px 28px 0; }
+.party-section h2 { font-size:1.15rem; font-weight:800; color:var(--text); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+.party-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+.party-card {
+  background:var(--card); border:1px solid var(--border); border-radius:var(--r);
+  padding:12px 18px; display:flex; justify-content:space-between; align-items:center;
+  transition: transform 0.2s;
+}
+.party-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.party-name { font-size:0.78rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.02em; max-width: 150px; }
+.party-count { font-size:1.6rem; font-weight:900; color:var(--accent); }
+
+/* ── WINNERS GRID ── */
+.winners-section { padding:20px 28px 0; }
+.winners-section h2 { font-size:1.15rem; font-weight:800; color:var(--text); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+.winners-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px;
+}
+.winner-card {
+  background:linear-gradient(145deg,#0c1020 0%,#141929 100%);
+  border:1px solid #10b98155; border-radius:var(--r); padding:16px 20px;
+  position:relative; overflow:hidden; transition:transform .2s; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+.winner-card:hover { transform:translateY(-2px); border-color:#10b981; }
+.winner-card::before { content:''; position:absolute; top:0;left:0;bottom:0; width:4px; background:var(--green); }
+.wc-const { font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:8px; display:flex; justify-content:space-between; }
+.wc-name { font-size:1.15rem; font-weight:800; color:var(--green); margin-bottom:4px; line-height:1.2; }
+.wc-party { font-size:0.8rem; color:var(--text); opacity:0.9; }
+.wc-rounds { font-size:0.7rem; color:var(--green); margin-top:12px; display:inline-block; background:rgba(34,211,160,0.1); padding:3px 10px; border-radius:999px; font-weight:600; }
+
+/* ── TABLE ── */
+.table-section { padding:20px 28px 48px; }
+.table-toolbar {
+  display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:12px; margin-bottom:14px;
+}
+.table-toolbar h2 { font-size:0.95rem; font-weight:700; }
+.controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.search-box {
+  background:var(--card); border:1px solid var(--border);
+  color:var(--text); border-radius:8px; padding:6px 12px;
+  font-size:0.75rem; font-family:inherit; outline:none; width:190px;
+  transition:border-color .2s;
+}
+.search-box:focus { border-color:var(--accent); }
+.filter-btn {
+  background:var(--card); border:1px solid var(--border); color:var(--muted);
+  border-radius:999px; padding:5px 13px; font-size:0.73rem; cursor:pointer;
+  transition:all .2s; font-family:inherit;
+}
+.filter-btn:hover,.filter-btn.active { background:#4f8ef7; border-color:#4f8ef7; color:#fff; }
+.sort-select {
+  background:var(--card); border:1px solid var(--border);
+  color:var(--text); border-radius:8px; padding:5px 10px;
+  font-size:0.73rem; font-family:inherit; outline:none; cursor:pointer;
+}
+
+.table-wrap { background:var(--card); border:1px solid var(--border); border-radius:var(--r); overflow:hidden; }
+table { width:100%; border-collapse:collapse; font-size:0.81rem; }
+thead th {
+  background:var(--card2); padding:11px 14px; text-align:left;
+  font-size:0.67rem; text-transform:uppercase; letter-spacing:.07em; color:var(--muted);
+  border-bottom:1px solid var(--border); white-space:nowrap; cursor:pointer;
+}
+thead th:hover { color:var(--text); }
+thead th.sorted { color:var(--accent); }
+tbody tr { border-bottom:1px solid #151c30; transition:background .15s; }
+tbody tr:last-child { border-bottom:none; }
+tbody tr:hover { background:#111828; }
+tbody td { padding:10px 14px; vertical-align:middle; }
+
+.badge { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:0.67rem; font-weight:600; white-space:nowrap; }
+.b-done { background:#052e1c; color:var(--green); }
+.b-prog { background:#1c1307; color:var(--yellow); }
+.b-wait { background:#1c0a0a; color:var(--red); }
+
+.mini-prog { display:flex; align-items:center; gap:7px; }
+.mpt { background:#1b2138; border-radius:999px; height:6px; width:70px; overflow:hidden; flex-shrink:0; }
+.mpf { height:100%; border-radius:999px; }
+
+.row-num { color:var(--muted); font-size:0.72rem; }
+.const-name { font-weight:600; }
+.const-no { color:var(--muted); font-size:0.72rem; }
+
+/* ── LOADING ── */
+#overlay {
+  position:fixed; inset:0; background:rgba(8,11,20,.93);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:999; gap:16px;
+}
+.spinner {
+  width:46px; height:46px; border-radius:50%;
+  border:3px solid #1b2138; border-top-color:#4f8ef7;
+  animation:spin .75s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+#overlay p { color:var(--muted); font-size:0.82rem; }
+#overlay small { color:#334155; font-size:0.7rem; }
+
+@media(max-width:700px) {
+  header,.stats-grid,.progress-section,.mini-row,.table-section { padding-left:14px; padding-right:14px; }
+  .stat-value { font-size:1.5rem; }
+  .mini-row { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div id="overlay">
+  <div class="spinner"></div>
+  <p id="load-text">Connecting to ECI…</p>
+  <small>Fetching all 12 pages of results</small>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <h1>ECI Round Tracker</h1>
+      <p>Tamil Nadu Assembly Election 2026 · Live</p>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span id="last-updated">–</span>
+    <button class="refresh-btn" id="refresh-btn" onclick="load()">↻ Refresh</button>
+    <div class="live-pill">
+      <div class="dot" id="live-dot"></div>
+      <span id="live-lbl">Connecting</span>
+    </div>
+  </div>
+</header>
+
+<div id="error-banner"></div>
+
+<!-- STAT CARDS -->
+<div class="stats-grid">
+  <div class="stat-card c-blue">
+    <div class="stat-label">Total Constituencies</div>
+    <div class="stat-value" id="s-total">–</div>
+    <div class="stat-sub">in Tamil Nadu</div>
+  </div>
+  <div class="stat-card c-green">
+    <div class="stat-label">Counting Complete</div>
+    <div class="stat-value" id="s-done">–</div>
+    <div class="stat-sub" id="s-done-pct">–</div>
+  </div>
+  <div class="stat-card c-orange">
+    <div class="stat-label">In Progress</div>
+    <div class="stat-value" id="s-prog">–</div>
+    <div class="stat-sub" id="s-prog-pct">–</div>
+  </div>
+  <div class="stat-card c-red">
+    <div class="stat-label">Not Yet Started</div>
+    <div class="stat-value" id="s-wait">–</div>
+    <div class="stat-sub" id="s-wait-pct">–</div>
+  </div>
+  <div class="stat-card c-purple">
+    <div class="stat-label">Rounds Completed</div>
+    <div class="stat-value" id="s-rounds-done">–</div>
+    <div class="stat-sub" id="s-rounds-rem">of – total rounds</div>
+  </div>
+</div>
+
+<!-- MAIN PROGRESS BAR -->
+<div class="progress-section">
+  <div class="progress-card">
+    <div class="prog-header">
+      <span>🗳️ Overall Round Completion across all 234 Constituencies</span>
+      <strong id="overall-pct">0%</strong>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill" id="overall-bar" style="width:0%"></div>
+    </div>
+    <div class="prog-labels">
+      <span>0 rounds completed</span>
+      <span id="bar-max">of – total rounds</span>
+    </div>
+  </div>
+</div>
+
+<!-- MINI CHART ROW -->
+<div class="mini-row">
+  <div class="mini-card">
+    <div class="mini-icon mi-green">✅</div>
+    <div class="mini-info">
+      <div class="mini-label">Counting Complete</div>
+      <div class="mini-val mg" id="m-done">–</div>
+      <div class="mini-bar-wrap"><div class="mini-bar mg-bar" id="m-done-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+  <div class="mini-card">
+    <div class="mini-icon mi-yellow">🔄</div>
+    <div class="mini-info">
+      <div class="mini-label">Counting In Progress</div>
+      <div class="mini-val my" id="m-prog">–</div>
+      <div class="mini-bar-wrap"><div class="mini-bar my-bar" id="m-prog-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+  <div class="mini-card">
+    <div class="mini-icon mi-red">⏳</div>
+    <div class="mini-info">
+      <div class="mini-label">Not Yet Started</div>
+      <div class="mini-val mr" id="m-wait">–</div>
+      <div class="mini-bar-wrap"><div class="mini-bar mr-bar" id="m-wait-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PARTY WISE SUMMARY -->
+<div class="party-section" id="party-section">
+  <h2>🚩 Party-wise Trends (Leading / Won)</h2>
+  <div class="party-grid" id="party-grid"></div>
+</div>
+
+<!-- WINNERS GRID (Initially Hidden) -->
+<div class="winners-section" id="winners-section" style="display:none;">
+  <h2>🏆 Declared Winners</h2>
+  <div class="winners-grid" id="winners-grid"></div>
+</div>
+
+<!-- TABLE -->
+<div class="table-section">
+  <div class="table-toolbar">
+    <h2>📋 Constituency-wise Round Details</h2>
+    <div class="controls">
+      <input class="search-box" id="search" placeholder="🔍 Search constituency…" oninput="render()">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn" onclick="setFilter('done',this)">✅ Done</button>
+      <button class="filter-btn" onclick="setFilter('progress',this)">🔄 Progress</button>
+      <button class="filter-btn" onclick="setFilter('waiting',this)">⏳ Waiting</button>
+      <select class="sort-select" id="sort-sel" onchange="render()">
+        <option value="constNo">Sort: Const. No.</option>
+        <option value="name">Sort: Name</option>
+        <option value="pct-desc">Sort: % Done ↓</option>
+        <option value="pct-asc">Sort: % Done ↑</option>
+        <option value="remaining">Sort: Remaining ↓</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Constituency</th>
+          <th>Rounds Done</th>
+          <th>Total</th>
+          <th>Remaining</th>
+          <th>Progress</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="tbl"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let allRows = [];
+let filter  = 'all';
+let timerID;
+const INTERVAL = 60;
+let countdown  = INTERVAL;
+
+// ── LOAD ──────────────────────────────────────────────────
+async function load() {
+  document.getElementById('refresh-btn').disabled = true;
+  showOverlay(true);
+  clearInterval(timerID);
+
+  try {
+    const res = await fetch('/api/rounds', { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    allRows = data.rows || [];
+
+    if (data.errors && data.errors.length > 0) {
+      showError(`⚠️ Could not fetch ${data.errors.length} page(s). Partial data shown.`);
+    } else {
+      hideError();
+    }
+
+    updateStats();
+    renderParties();
+    renderWinners();
+    render();
+    setLive(allRows.length > 0);
+    setTimestamp(data.fetchedAt);
+  } catch (e) {
+    showError('❌ Cannot reach proxy server. Make sure proxy-server.js is running on port 3000.');
+    setLive(false);
+    console.error(e);
+  }
+
+  showOverlay(false);
+  document.getElementById('refresh-btn').disabled = false;
+  startCountdown();
+}
+
+// ── STATS ──────────────────────────────────────────────────
+function updateStats() {
+  const total = allRows.length;
+  const done  = allRows.filter(r => r.done === r.total).length;
+  const prog  = allRows.filter(r => r.done > 0 && r.done < r.total).length;
+  const wait  = allRows.filter(r => r.done === 0).length;
+
+  const totalDone  = allRows.reduce((s,r) => s + r.done,  0);
+  const totalRnds  = allRows.reduce((s,r) => s + r.total, 0);
+  const pctOverall = totalRnds > 0 ? (totalDone/totalRnds*100).toFixed(1) : 0;
+  const pct = v => total > 0 ? (v/total*100).toFixed(1)+'%' : '–';
+
+  set('s-total',      total);
+  set('s-done',       done);  set('s-done-pct',  `${pct(done)} of constituencies`);
+  set('s-prog',       prog);  set('s-prog-pct',  `${pct(prog)} of constituencies`);
+  set('s-wait',       wait);  set('s-wait-pct',  `${pct(wait)} of constituencies`);
+  set('s-rounds-done', totalDone.toLocaleString());
+  set('s-rounds-rem', `of ${totalRnds.toLocaleString()} total rounds`);
+  set('overall-pct', `${pctOverall}%`);
+  document.getElementById('overall-bar').style.width = pctOverall + '%';
+  set('bar-max', `of ${totalRnds.toLocaleString()} total rounds`);
+
+  // Mini bars
+  set('m-done', `${done} / ${total}`); set('m-prog', `${prog} / ${total}`); set('m-wait', `${wait} / ${total}`);
+  document.getElementById('m-done-bar').style.width = pct(done);
+  document.getElementById('m-prog-bar').style.width = pct(prog);
+  document.getElementById('m-wait-bar').style.width = pct(wait);
+}
+
+// ── TABLE RENDER ───────────────────────────────────────────
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const sortVal = document.getElementById('sort-sel').value;
+
+  let rows = allRows.filter(r => {
+    if (q && !r.name.toLowerCase().includes(q)) return false;
+    if (filter === 'done'     && !(r.done === r.total)) return false;
+    if (filter === 'progress' && !(r.done > 0 && r.done < r.total)) return false;
+    if (filter === 'waiting'  && !(r.done === 0)) return false;
+    return true;
+  });
+
+  // Sort
+  rows.sort((a, b) => {
+    const pa = a.total > 0 ? a.done/a.total : 0;
+    const pb = b.total > 0 ? b.done/b.total : 0;
+    if (sortVal === 'name')      return a.name.localeCompare(b.name);
+    if (sortVal === 'pct-desc')  return pb - pa;
+    if (sortVal === 'pct-asc')   return pa - pb;
+    if (sortVal === 'remaining') return (b.total-b.done) - (a.total-a.done);
+    return (a.constNo||0) - (b.constNo||0); // default: constNo
+  });
+
+  const tbody = document.getElementById('tbl');
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:44px;color:var(--muted)">No constituencies match your filter</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map((r, i) => {
+    const pct = r.total > 0 ? Math.round(r.done/r.total*100) : 0;
+    const rem = r.total - r.done;
+    let badge, statusCol;
+
+    if (r.done === r.total) {
+      badge  = `<span class="badge b-done">✅ Declared</span>`;
+      statusCol = `
+        <div style="font-size:0.75rem;font-weight:700;color:var(--green)">🏆 ${esc(r.cand)}</div>
+        <div style="font-size:0.65rem;color:var(--muted)">${esc(r.party)}</div>
+      `;
+    } else if (r.done > 0) {
+      badge  = `<span class="badge b-prog">🔄 In Progress</span>`;
+      statusCol = `
+        <div class="mini-prog">
+          <div class="mpt"><div class="mpf my-bar" style="width:${pct}%"></div></div>
+          <span style="font-size:.72rem;color:var(--muted);min-width:32px">${pct}%</span>
+        </div>
+      `;
+    } else {
+      badge  = `<span class="badge b-wait">⏳ Not Started</span>`;
+      statusCol = `
+        <div class="mini-prog">
+          <div class="mpt"><div class="mpf mr-bar" style="width:0%"></div></div>
+          <span style="font-size:.72rem;color:var(--muted);min-width:32px">0%</span>
+        </div>
+      `;
+    }
+
+    return `<tr>
+      <td class="row-num">${i+1}</td>
+      <td>
+        <div class="const-name">${esc(r.name)}</div>
+        <div class="const-no">Const. #${r.constNo||'–'}</div>
+      </td>
+      <td style="font-weight:700;color:var(--green)">${r.done}</td>
+      <td style="color:var(--muted)">${r.total}</td>
+      <td style="color:${rem===0?'var(--green)':'var(--orange)'};font-weight:600">${rem}</td>
+      <td>${statusCol}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── PARTY RENDER ──────────────────────────────────────────
+function renderParties() {
+  const partyMap = {};
+  allRows.forEach(r => {
+    if (!r.party) return;
+    partyMap[r.party] = (partyMap[r.party] || 0) + 1;
+  });
+
+  const sortedParties = Object.entries(partyMap).sort((a, b) => b[1] - a[1]);
+  const grid = document.getElementById('party-grid');
+  
+  if (sortedParties.length === 0) {
+    grid.innerHTML = '<div style="color:var(--muted); font-size:0.9rem;">No party data available yet...</div>';
+    return;
+  }
+
+  grid.innerHTML = sortedParties.map(([name, count]) => `
+    <div class="party-card">
+      <div class="party-name" title="${esc(name)}">${esc(name)}</div>
+      <div class="party-count">${count}</div>
+    </div>
+  `).join('');
+}
+
+// ── WINNERS RENDER ─────────────────────────────────────────
+function renderWinners() {
+  const winners = allRows.filter(r => r.done === r.total);
+  const sec = document.getElementById('winners-section');
+  const grid = document.getElementById('winners-grid');
+  
+  if (winners.length === 0) {
+    sec.style.display = 'none';
+    return;
+  }
+  
+  sec.style.display = 'block';
+  grid.innerHTML = winners.map(r => `
+    <div class="winner-card">
+      <div class="wc-const"><span>${esc(r.name)}</span> <span>#${r.constNo||'–'}</span></div>
+      <div class="wc-name">${esc(r.cand)}</div>
+      <div class="wc-party">${esc(r.party)}</div>
+      <div class="wc-rounds">✅ ${r.total} Rounds Completed</div>
+    </div>
+  `).join('');
+}
+
+// ── HELPERS ───────────────────────────────────────────────
+function setFilter(f, btn) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+function set(id, val) { const el = document.getElementById(id); if(el) el.textContent = val; }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function showOverlay(v) { document.getElementById('overlay').style.display = v ? 'flex' : 'none'; }
+function setLive(v) {
+  document.getElementById('live-dot').className = 'dot' + (v?' live':'');
+  document.getElementById('live-lbl').textContent = v ? 'Live' : 'Offline';
+}
+function setTimestamp(iso) {
+  const t = iso ? new Date(iso).toLocaleTimeString() : new Date().toLocaleTimeString();
+  set('last-updated', `Updated ${t}`);
+}
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  el.textContent = msg; el.style.display = 'block';
+}
+function hideError() { document.getElementById('error-banner').style.display = 'none'; }
+function startCountdown() {
+  countdown = INTERVAL;
+  timerID = setInterval(() => {
+    countdown--;
+    set('last-updated', `Updated ${new Date().toLocaleTimeString()} · refresh in ${countdown}s`);
+    if (countdown <= 0) load();
+  }, 1000);
+}
+
+window.addEventListener('load', load);
+</script>
+</body>
+</html>
